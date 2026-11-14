@@ -1,0 +1,16 @@
+# data never enters git: raw is re-downloadable, processed is re-creatable
+/data/
+
+# local Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# macOS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# notebooks and secrets
+.ipynb_checkpoints/
+.env
