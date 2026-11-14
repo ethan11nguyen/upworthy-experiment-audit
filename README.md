@@ -24,6 +24,20 @@ a pre-release of `wrapt`.
 
 ## Data
 
-Upworthy Research Archive, exploratory dataset (Matias et al., 2021),
-CC BY 4.0, from https://osf.io/jd64p/. Not included in this repo; download it
-into `data/raw/`. File name, download date and checksum: to be added.
+Upworthy Research Archive, exploratory dataset (Matias et al., 2021; author
+correction 2024), CC BY 4.0, from https://osf.io/jd64p/. Not included in this
+repo; download it into `data/raw/`.
+
+| | |
+| --- | --- |
+| File | `upworthy-archive-exploratory-packages-03.12.2020.csv` (OSF Storage, `upworthy-archive-datasets/`) |
+| Downloaded | 2026-11-13 |
+| SHA-256 | `8368313b060f4015a0c6fb34e6d788163cee29554144aba9390b14922eb9d8ce` |
+| Contents | 22,666 packages from 4,873 tests; 17 columns |
+
+This version of the file has no randomization-flag column. Following the
+maintainers' 2024 correction, tests created from 2013-06-25 through the end of
+2014-01-10 are treated as not randomized and excluded (see ANALYSIS_PLAN.md,
+Phase 1).
+
+To verify your copy: `shasum -a 256 data/raw/upworthy-archive-exploratory-packages-03.12.2020.csv`
