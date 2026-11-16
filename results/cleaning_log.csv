@@ -1,0 +1,6 @@
+step,rows_removed,tests_removed,rows_left,tests_left
+loaded,0,0,22666,4873
+exact duplicate rows,0,0,22666,4873
+randomization window (whole tests),4304,1057,18362,3816
+impossible values (whole tests),0,0,18362,3816
+fewer than 2 packages,0,0,18362,3816

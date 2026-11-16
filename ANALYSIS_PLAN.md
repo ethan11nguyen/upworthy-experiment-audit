@@ -156,4 +156,21 @@ held-out split, Family B, or the equal-traffic rule.
 
 ## Deviations
 
-None yet.
+- 2026-11-15: Randomization flag. The downloaded file (03.12.2020) has no flag
+  column, so Phase 1 uses the planned date fallback. Clarification: dates are
+  per package, so a test is flagged if the span from its earliest to latest
+  package creation overlaps the widened window (2013-06-24 up to 2014-01-12).
+  Chosen after inspecting structure only; no clicks or CTRs examined.
+  Result: 1,057 of 4,873 tests (21.7%). A start-date-only rule flags the same
+  1,057; the unwidened window flags 1,050.
+- 2026-11-15: Impossible values. Step 4 also drops tests with negative clicks,
+  an impossible value the plan's list omitted.
+- 2026-11-15: Duplicates. `Unnamed: 0` (row position in the full archive) is
+  dropped before the exact-duplicate check; otherwise no two rows could match.
+- 2026-11-15: Identical stimulus. Same headline and image does not mean same
+  package: within such groups, excerpt varied in 454 of 876 and share_text in
+  439. Two flags: `same_headline_image` (used for headline-only / image-only /
+  both counts) and `identical_stimulus` (matches on headline, image, excerpt,
+  lede, share_text, square; used for A/A pairs). `slug` is treated as a
+  per-package identifier and excluded. Based on text fields only; no outcomes
+  examined.
