@@ -186,3 +186,8 @@ held-out split, Family B, or the equal-traffic rule.
   winner tests (below the 80% threshold), so P0's editor picks the top arm with
   probability 0.728 and otherwise a uniformly random other arm.
   All three decided before any per-test p-values were computed.
+- 2026-12-07: SRM by period. 18 tests flagged (about 4 expected). Rate is 2.9%
+  in 2013 (10 of 340) vs 0.23% from 2014 (8 of 3,476); 2013 Q1 is higher than
+  Q2, so no evidence the randomization window starts too late. Phase 4's
+  existing sensitivity rows (without SRM-flagged tests; 2014-01-12 onward)
+  cover this. Decided before any per-test p-values were computed.
