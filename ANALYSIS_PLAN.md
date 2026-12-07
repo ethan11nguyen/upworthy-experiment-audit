@@ -174,3 +174,15 @@ held-out split, Family B, or the equal-traffic rule.
   lede, share_text, square; used for A/A pairs). `slug` is treated as a
   per-package identifier and excluded. Based on text fields only; no outcomes
   examined.
+- 2026-11-16: Declared winners. Only 895 of 3,816 cleaned tests have exactly one
+  `winner` (1 has two; 2,920 have none), and recording is skewed early: 85% of
+  2013 Q1 tests vs 17-25% per quarter from 2014. Family B stays on these 895;
+  claims are scoped to "tests with a recorded winner". Added sensitivity row:
+  Family B restricted to tests created from 2014-01-12 onward.
+- 2026-11-16: Secondary family (B-fp). Same method as Family B applied to the
+  `first_place` arm in the 3,787 tests with exactly one. `first_place` is the
+  top-CTR arm in 88.2% of these; its formula is undocumented.
+- 2026-11-16: Phase 7 old practice. The winner is the top-CTR arm in 72.8% of
+  winner tests (below the 80% threshold), so P0's editor picks the top arm with
+  probability 0.728 and otherwise a uniformly random other arm.
+  All three decided before any per-test p-values were computed.
