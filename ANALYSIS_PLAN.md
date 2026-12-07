@@ -191,3 +191,6 @@ held-out split, Family B, or the equal-traffic rule.
   Q2, so no evidence the randomization window starts too late. Phase 4's
   existing sensitivity rows (without SRM-flagged tests; 2014-01-12 onward)
   cover this. Decided before any per-test p-values were computed.
+- 2026-12-07: Clarification to the 2026-11-16 Phase 7 entry. The frozen plan
+  had no 80% threshold; P0 "publish top arm" is replaced by the observed rate
+  (0.728), decided from Phase 2 descriptives before any per-test p-values.
