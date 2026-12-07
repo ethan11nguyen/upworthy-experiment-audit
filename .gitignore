@@ -13,4 +13,5 @@ __pycache__/
 
 # notebooks and secrets
 .ipynb_checkpoints/
-.env
+.env.Rhistory
+*.html
