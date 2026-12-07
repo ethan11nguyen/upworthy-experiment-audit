@@ -4,10 +4,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
+import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN_FILE = ROOT / "data" / "processed" / "packages_clean.parquet"
 DESIGN_FILE = ROOT / "results" / "tests_design.csv"
+SUMMARY_FILE = ROOT / "results" / "structure_summary.csv"
+FIG_DIR = ROOT / "figures"
 TEST = "clickability_test_id"
 SRM_ALPHA = 0.001
 
@@ -105,6 +108,68 @@ def summarize_srm(design: pd.DataFrame) -> None:
         print("  flagged tests by quarter:",
               design.loc[flag, "created"].dt.to_period("Q").value_counts().sort_index().to_dict())
 
+def write_summary(df: pd.DataFrame, design: pd.DataFrame) -> None:
+    """One row per headline number from Phase 2."""
+    one = design["n_winners"] == 1
+    fp = design["n_first_place"] == 1
+    rows = [
+        ("tests", len(design)),
+        ("packages", len(df)),
+        ("impressions", design["impressions"].sum()),
+        ("overall_ctr", design["clicks"].sum() / design["impressions"].sum()),
+        ("median_arms_per_test", design["n_arms"].median()),
+        ("median_impressions_per_arm", design["mean_arm_imp"].median()),
+        ("tests_0_winners", (design["n_winners"] == 0).sum()),
+        ("tests_1_winner", one.sum()),
+        ("tests_2plus_winners", (design["n_winners"] >= 2).sum()),
+        ("winner_is_top_share", design.loc[one, "winner_is_top"].astype(bool).mean()),
+        ("winner_is_first_place_share", design.loc[one, "winner_is_first"].astype(bool).mean()),
+        ("tests_1_first_place", fp.sum()),
+        ("first_place_is_top_share", design.loc[fp, "first_is_top"].astype(bool).mean()),
+        ("srm_flagged", design["srm_flag"].sum()),
+        ("srm_expected_by_chance", SRM_ALPHA * len(design)),
+        ("srm_share_p_below_0.05", (design["srm_p"] < 0.05).mean()),
+        ("identical_stimulus_packages", df["identical_stimulus"].sum()),
+    ]
+    rows += [(f"varies_{k.replace(' ', '_')}", v) for k, v in design["varies"].value_counts().items()]
+    pd.DataFrame(rows, columns=["metric", "value"]).to_csv(SUMMARY_FILE, index=False)
+    print("wrote", SUMMARY_FILE.relative_to(ROOT))
+
+
+def save_figures(design: pd.DataFrame) -> None:
+    FIG_DIR.mkdir(exist_ok=True)
+
+    # 1. arms per test
+    fig, ax = plt.subplots(figsize=(6, 4))
+    counts = design["n_arms"].value_counts().sort_index()
+    ax.bar(counts.index, counts.values)
+    ax.set(xlabel="Arms per test", ylabel="Tests", title="Arms per test")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "02_arms_per_test.png", dpi=150)
+    plt.close(fig)
+
+    # 2. tests per month, with empty months shown as zero
+    monthly = design["created"].dt.to_period("M").value_counts().sort_index()
+    all_months = pd.period_range(monthly.index.min(), monthly.index.max(), freq="M")
+    monthly = monthly.reindex(all_months, fill_value=0)
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.bar(monthly.index.to_timestamp(), monthly.values, width=20)
+    ax.set(ylabel="Tests", title="Tests per month (gap = removed randomization window)")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "02_tests_per_month.png", dpi=150)
+    plt.close(fig)
+
+    # 3. SRM p-values: flat if randomization is sound
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.hist(design["srm_p"], bins=np.linspace(0, 1, 21))
+    ax.axhline(len(design) / 20, color="gray", linestyle="--", label="expected if sound")
+    ax.set(xlabel="SRM p-value", ylabel="Tests", title="SRM p-values")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "02_srm_pvalues.png", dpi=150)
+    plt.close(fig)
+    print("wrote 3 figures to", FIG_DIR.relative_to(ROOT))
+
 def main() -> None:
     df = pd.read_parquet(CLEAN_FILE)
     design = build_design(df)
@@ -115,6 +180,8 @@ def main() -> None:
     summarize_srm(design)
     design.to_csv(DESIGN_FILE)
     print("\nwrote", DESIGN_FILE.relative_to(ROOT))
+    write_summary(df, design)
+    save_figures(design)
 
 
 if __name__ == "__main__":
