@@ -1,0 +1,13 @@
+family,subset,tests,sig_uncorrected,sig_bh,share_bh,sig_by
+A: any difference,all,3816,1694,1301,0.3409329140461216,756
+B: declared winner,all,895,388,143,0.15977653631284916,52
+B-fp: first_place,all,3787,2135,843,0.22260364404541855,399
+A: any difference,no SRM flag,3798,1684,1290,0.33965244865718797,746
+B: declared winner,no SRM flag,887,382,131,0.14768883878241262,48
+B-fp: first_place,no SRM flag,3769,2123,836,0.22180949854072698,396
+A: any difference,from 2014-01-12,3476,1532,1178,0.33889528193325663,671
+B: declared winner,from 2014-01-12,730,294,87,0.11917808219178082,29
+B-fp: first_place,from 2014-01-12,3463,1950,756,0.21830782558475312,365
+A: any difference,null twin,3816,186,0,0.0,0
+B: declared winner,null twin,895,27,0,0.0,0
+B-fp: first_place,null twin,3787,150,0,0.0,0
