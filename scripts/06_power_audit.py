@@ -13,6 +13,8 @@ No test's own observed lift is used anywhere (that would be post-hoc power).
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
+from scipy.optimize import brentq
 from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,6 +25,9 @@ ALPHA = 0.05            # two-sided
 TARGET_POWER = 0.80
 MDE = 0.20              # pre-registered: 20% relative lift
 N_SIM = 20_000
+LIFTS = [0.05, 0.10, 0.20, 0.30, 0.50]
+MAX_LIFT = 10.0         # search ceiling for the minimum detectable lift (= +1,000%)
+N_BOOT = 2_000
 
 
 def log_odds_var(n, p):
@@ -78,5 +83,74 @@ def step_6_1():
     print("  checks passed")
 
 
+def min_detectable_lift(p, n, target=TARGET_POWER):
+    """Smallest lift with power >= target. Power rises with lift, so search for the crossing.
+
+    There is no algebra shortcut: the treated arm's CTR, and so the standard error,
+    change with the lift. brentq narrows the bracket [tiny, MAX_LIFT] until it finds
+    the lift where power - target = 0.
+    """
+    if power(p, n, MAX_LIFT) < target:
+        return np.nan                             # cannot reach 80% even at +1,000%
+    return brentq(lambda lift: power(p, n, lift) - target, 1e-6, MAX_LIFT, xtol=1e-6)
+
+
+def per_test_power() -> pd.DataFrame:
+    """One row per test: design inputs, power at each lift, minimum detectable lift."""
+    t = pd.read_csv(DESIGN_FILE).sort_values(TEST)
+    out = t[[TEST, "n_arms", "mean_arm_imp", "pooled_ctr", "created"]].copy()
+    # A test with zero clicks has CTR 0: any lift on 0 is still 0, so power is undefined.
+    out["no_clicks"] = out["pooled_ctr"] <= 0
+    ok = ~out["no_clicks"]
+    for lift in LIFTS:
+        col = f"power_{round(lift * 100)}"
+        out[col] = np.nan
+        out.loc[ok, col] = power(out.loc[ok, "pooled_ctr"], out.loc[ok, "mean_arm_imp"], lift)
+    out["mde_80"] = np.nan
+    out.loc[ok, "mde_80"] = [min_detectable_lift(p, n) for p, n in
+                             zip(out.loc[ok, "pooled_ctr"], out.loc[ok, "mean_arm_imp"])]
+    out["underpowered"] = out["power_20"] < TARGET_POWER   # NaN rows -> False; excluded below
+    return out
+
+
+def boot_ci(x: np.ndarray, stat, rng, n_boot=N_BOOT):
+    """95% percentile bootstrap CI, resampling tests."""
+    idx = rng.integers(0, len(x), size=(n_boot, len(x)))
+    reps = np.array([stat(x[i]) for i in idx])
+    return np.percentile(reps, [2.5, 97.5])
+
+
+def step_6_2(out: pd.DataFrame):
+    ok = out[~out["no_clicks"]]
+    print(f"\n6.2 power audit: {len(out):,} tests, {out['no_clicks'].sum()} with zero clicks "
+          f"(power undefined, kept in the file, left out of the shares) -> {len(ok):,} audited")
+    rng = np.random.default_rng([SEED, 62])
+    p20 = ok["power_20"].to_numpy()
+    share = np.mean(p20 < TARGET_POWER)
+    lo, hi = boot_ci(p20, lambda x: np.mean(x < TARGET_POWER), rng)
+    med = np.median(p20)
+    mlo, mhi = boot_ci(p20, np.median, rng)
+    print(f"  underpowered (< 80% power at 20% lift): {share:.2%}  (95% CI {lo:.2%} to {hi:.2%})"
+          f"  -> {np.sum(p20 >= TARGET_POWER)} test(s) reach 80%")
+    print(f"  median power at 20% lift: {med:.1%}  (95% CI {mlo:.1%} to {mhi:.1%})")
+    print("  power at each lift (median, and share of tests reaching 80%):")
+    for lift in LIFTS:
+        col = ok[f"power_{round(lift * 100)}"]
+        print(f"    {lift:>4.0%} lift: median {col.median():6.1%}   reach 80%: {np.mean(col >= TARGET_POWER):6.2%}")
+    mde = ok["mde_80"]
+    q = mde.quantile([0.25, 0.5, 0.75])
+    print(f"  minimum detectable lift at 80% power: median {q[0.5]:.0%} "
+          f"(middle half {q[0.25]:.0%} to {q[0.75]:.0%}); "
+          f"{mde.isna().sum()} test(s) can't reach 80% even at +1,000%")
+    # Check: plugging each test's MDE back into power() must return 80%.
+    back = power(ok["pooled_ctr"], ok["mean_arm_imp"], mde.fillna(0.2))[mde.notna()]
+    assert np.allclose(back, TARGET_POWER, atol=1e-4), "MDE does not invert power()"
+    # Check: power must rise with lift for every test.
+    cols = [f"power_{round(l * 100)}" for l in LIFTS]
+    assert (np.diff(ok[cols].to_numpy(), axis=1) > 0).all(), "power not increasing in lift"
+    print("  checks passed (MDE gives back 80% power; power rises with lift in every test)")
+
+
 if __name__ == "__main__":
     step_6_1()
+    step_6_2(per_test_power())
