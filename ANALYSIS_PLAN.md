@@ -194,3 +194,10 @@ held-out split, Family B, or the equal-traffic rule.
 - 2026-12-07: Clarification to the 2026-11-16 Phase 7 entry. The frozen plan
   had no 80% threshold; P0 "publish top arm" is replaced by the observed rate
   (0.728), decided from Phase 2 descriptives before any per-test p-values.
+- 2026-12-11: Phase 6 zero-click test. One test has zero clicks in every arm
+  (pooled CTR 0), so its power is undefined (a lift on 0% is still 0%). Its row
+  stays in results/power.csv with power left blank; shares and medians use the
+  other 3,815 tests. Clarification: "20% relative lift" is on the odds scale
+  (log-odds difference = log 1.2), matching the plan's lift definition; at
+  Upworthy's ~1% CTRs it is within a fraction of a point of a 20% CTR lift.
+  Inputs are design only (mean impressions per arm, pooled CTR).
