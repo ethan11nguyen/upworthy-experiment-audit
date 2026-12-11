@@ -10,8 +10,12 @@
 Inputs per test come only from the design: mean impressions per arm and pooled CTR.
 No test's own observed lift is used anywhere (that would be post-hoc power).
 """
+import json
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.optimize import brentq
@@ -19,6 +23,10 @@ from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN_FILE = ROOT / "results" / "tests_design.csv"
+TAU_FILE = ROOT / "results" / "tau2.json"           # Phase 5 effect spread
+POWER_FILE = ROOT / "results" / "power.csv"
+MDE_FIG = ROOT / "figures" / "06_mde_distribution.png"
+CURVE_FIG = ROOT / "figures" / "06_power_curve.png"
 TEST = "clickability_test_id"
 SEED = 20261110
 ALPHA = 0.05            # two-sided
@@ -151,6 +159,72 @@ def step_6_2(out: pd.DataFrame):
     print("  checks passed (MDE gives back 80% power; power rises with lift in every test)")
 
 
+def typical_lift() -> float:
+    """Phase 5 tau (SD of true arm effects, log-odds) as a relative lift: exp(tau) - 1."""
+    tau = json.loads(TAU_FILE.read_text())["real"]["tau"]
+    return float(np.expm1(tau))
+
+
+def save_mde_figure(ok: pd.DataFrame, typ: float):
+    mde = ok["mde_80"].dropna() * 100
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.hist(mde.clip(upper=200), bins=np.arange(0, 205, 5), color="tab:blue", alpha=0.8)
+    lines = ((MDE * 100, "tab:red", "-", f"target the plan cares about: {MDE:.0%}"),
+             (typ * 100, "tab:orange", "--", f"typical true effect (Phase 5 tau): {typ:.0%}"),
+             (mde.median(), "black", ":", f"median test can reliably see: {mde.median() / 100:.0%}"))
+    for x, color, style, label in lines:
+        ax.axvline(x, color=color, ls=style, lw=2, label=label)
+    ax.set(xlabel="Minimum detectable lift at 80% power (%, capped at 200)",
+           ylabel="Number of tests",
+           title="Almost every test could only reliably see lifts far above 20%")
+    ax.legend(fontsize=8, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(MDE_FIG, dpi=150)
+    plt.close(fig)
+
+
+def save_power_curve(ok: pd.DataFrame, typ: float):
+    lifts = np.linspace(0, 1.0, 101)
+    grid = np.array([power(ok["pooled_ctr"], ok["mean_arm_imp"], l) for l in lifts])  # lift x test
+    q25, q50, q75 = np.percentile(grid, [25, 50, 75], axis=1)
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    ax.fill_between(lifts * 100, q25 * 100, q75 * 100, color="tab:blue", alpha=0.25,
+                    label="middle half of tests")
+    ax.plot(lifts * 100, q50 * 100, color="tab:blue", lw=2, label="median test")
+    ax.axhline(TARGET_POWER * 100, color="grey", lw=1, ls="--", label="80% power")
+    ax.axvline(MDE * 100, color="tab:red", lw=2, label=f"{MDE:.0%} lift (plan)")
+    ax.axvline(typ * 100, color="tab:orange", lw=2, ls="--", label=f"typical true effect {typ:.0%}")
+    ax.set(xlabel="True lift of the better headline (%)", ylabel="Chance the test detects it (%)",
+           ylim=(0, 100), title="Power of Upworthy's tests by size of the true lift")
+    ax.legend(fontsize=8, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(CURVE_FIG, dpi=150)
+    plt.close(fig)
+
+
+def step_6_3(out: pd.DataFrame):
+    ok = out[~out["no_clicks"]]
+    typ = typical_lift()
+    out["power_typical"] = np.nan
+    out.loc[~out["no_clicks"], "power_typical"] = power(ok["pooled_ctr"], ok["mean_arm_imp"], typ)
+    print(f"\n6.3 outputs. Typical true effect from Phase 5: tau -> {typ:.1%} lift; "
+          f"median power to detect it {out['power_typical'].median():.1%}")
+    out.to_csv(POWER_FILE, index=False)
+    save_mde_figure(ok, typ)
+    save_power_curve(ok, typ)
+    # Done-when checks
+    back = pd.read_csv(POWER_FILE)
+    assert len(back) == len(pd.read_csv(DESIGN_FILE)), "power.csv must have one row per test"
+    assert back[TEST].is_unique
+    assert back.loc[back["no_clicks"], "power_20"].isna().all()
+    assert abs(power(0.0152, 3569, MDE) - 0.17) < 0.01
+    print(f"  wrote {POWER_FILE.relative_to(ROOT)}, {MDE_FIG.relative_to(ROOT)}, "
+          f"{CURVE_FIG.relative_to(ROOT)}")
+    print("  done-when checks passed (one row per test; benchmark ~17%) -> PHASE 6 DONE")
+
+
 if __name__ == "__main__":
     step_6_1()
-    step_6_2(per_test_power())
+    out = per_test_power()
+    step_6_2(out)
+    step_6_3(out)
