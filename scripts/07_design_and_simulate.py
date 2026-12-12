@@ -9,7 +9,9 @@
     All-null world (tau2 = 0) for the done-when check.
 7.2 Protocols P0, P1, P4 on the same stories and the same total impressions,
     and their metrics (gain, claims, false claims, reported vs true lift).
-7.3 Three seeds, done-when checks, outputs.           (next step)
+7.3 Three seeds; done-when checks (all-null: zero gain, ~no BH claims; P0 and P1
+    identical gain; rankings hold across seeds); results/simulation.csv and
+    figures/07_protocols.png.
 
 Inputs come only from results/ (design table, tau2.json, Phase 3 p-values for the
 "does it look real" comparison). No raw data needed.
@@ -17,6 +19,9 @@ Inputs come only from results/ (design table, tau2.json, Phase 3 p-values for th
 import json
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -26,7 +31,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DESIGN_FILE = ROOT / "results" / "tests_design.csv"
 TAU_FILE = ROOT / "results" / "tau2.json"
 PVAL_FILE = ROOT / "results" / "tests_pvalues.csv"
+SIM_FILE = ROOT / "results" / "simulation.csv"
+FIG_FILE = ROOT / "figures" / "07_protocols.png"
 TEST = "clickability_test_id"
+N_SEEDS = 3             # done-when: rankings hold across 3 seeds
 SEED = 20261110
 N_STORIES = 20_000      # pre-registered: stories per run
 Q = 0.05                # BH false discovery rate
@@ -330,7 +338,96 @@ def power_check(p, n):
     return norm.sf(z - d / se) + norm.cdf(-z - d / se)
 
 
+# ---------- 7.3 seeds, checks, outputs
+
+def check(name: str, ok: bool) -> bool:
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name}")
+    return ok
+
+
+def done_when(sim: pd.DataFrame) -> bool:
+    g1 = sim[sim.world == "G1"].set_index(["seed", "protocol"])
+    null = sim[sim.world == "all-null"].set_index(["seed", "protocol"])
+    oks = []
+    print("\n7.3 done-when checks:")
+    oks.append(check("all-null: every protocol's gain is 0 within 3 SE",
+                     bool((null.gain_per_10k.abs() <= 3 * null.gain_se + 1e-9).all())))
+    bh = null.loc[(slice(None), ["P1", "P4"]), "claims_per_1000"]
+    oks.append(check(f"all-null: ~no BH claims (max {bh.max():.1f} per 1,000 stories)", bool(bh.max() < 1)))
+    p0, p1, p4 = (g1.xs(x, level="protocol") for x in ["P0", "P1", "P4"])
+    oks.append(check("P0 and P1 identical gain, every seed", bool((p0.gain_per_10k == p1.gain_per_10k).all())))
+    oks.append(check("ranking, gain: P0 = P1 > P4 on every seed", bool((p0.gain_per_10k > p4.gain_per_10k).all())))
+    oks.append(check("ranking, false claims: P1 and P4 < P0 on every seed",
+                     bool(((p1.false_claim_rate < p0.false_claim_rate)
+                           & (p4.false_claim_rate < p0.false_claim_rate)).all())))
+    over1 = p1.reported_lift / p1.true_lift
+    over4 = p4.reported_lift / p4.true_lift
+    oks.append(check("ranking, exaggeration (reported / true lift): P4 < P1 on every seed",
+                     bool((over4 < over1).all())))
+    return all(oks)
+
+
+def seed_table(sim: pd.DataFrame) -> None:
+    g1 = sim[sim.world == "G1"]
+    cols = ["gain_rel", "claims_per_1000", "false_claim_rate", "reported_lift", "true_lift"]
+    print("\nG1, mean across seeds (min - max):")
+    print(f"{'':<4}" + "".join(f"{h:>24}" for h in ["gain %", "claims/1000", "false claims", "reported lift", "true lift"]))
+    for proto, g in g1.groupby("protocol"):
+        cells = []
+        for c in cols:
+            f = "{:.1f}" if c == "claims_per_1000" else "{:.1%}"
+            cells.append(f"{f.format(g[c].mean())} ({f.format(g[c].min())}-{f.format(g[c].max())})")
+        print(f"{proto:<4}" + "".join(f"{x:>24}" for x in cells))
+
+
+def save_figure(sim: pd.DataFrame) -> None:
+    g1 = sim[sim.world == "G1"]
+    protos = ["P0", "P1", "P4"]
+    names = {"P0": "P0 old practice", "P1": "P1 + winner test & BH", "P4": "P4 powered, 2 arms"}
+    blue, orange, ink = "#257de0", "#f47230", "#333333"
+    ypos = np.arange(len(protos))[::-1]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8), sharey=True)
+
+    def bars(ax, col, title, color=blue, offset=0.0, h=0.55, label=None):
+        means = [g1.loc[g1.protocol == x, col].mean() * 100 for x in protos]
+        ax.barh(ypos + offset, means, height=h, color=color, label=label)
+        for y, x in zip(ypos, protos):
+            pts = g1.loc[g1.protocol == x, col] * 100
+            ax.plot(pts, np.full(len(pts), y + offset), "o", ms=4, mfc="white", mec=ink, mew=1)
+        for y, m in zip(ypos, means):
+            ax.text(m, y + offset, f"  {m:.1f}%", va="center", fontsize=9, color=ink)
+        ax.set_title(title, fontsize=10, loc="left")
+
+    bars(axes[0], "gain_rel", "True click gain vs a random headline")
+    bars(axes[1], "false_claim_rate", "False claims (winner no better than rest)")
+    bars(axes[2], "reported_lift", "Lift among claims", color=orange, offset=0.17, h=0.32, label="reported")
+    bars(axes[2], "true_lift", "Lift among claims", color=blue, offset=-0.17, h=0.32, label="true")
+    axes[2].legend(frameon=False, fontsize=9, loc="lower right")
+    axes[0].set_yticks(ypos, [names[x] for x in protos])
+    for ax in axes:
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.xaxis.grid(True, color="#e5e5e5")
+        ax.set_axisbelow(True)
+        ax.set_xlabel("%")
+        ax.set_xlim(0, ax.get_xlim()[1] * 1.18)
+    fig.suptitle("Simulated protocols, G1 world: 20,000 stories x 3 seeds, equal total impressions "
+                 "(bars = mean, dots = seeds)", fontsize=10, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(FIG_FILE, dpi=150)
+    plt.close(fig)
+
+
+def step_7_3() -> None:
+    sim = pd.concat([step_7_2(seed, verbose=(seed == 0)) for seed in range(N_SEEDS)], ignore_index=True)
+    seed_table(sim)
+    ok = done_when(sim)
+    sim.to_csv(SIM_FILE, index=False)
+    save_figure(sim)
+    print(f"\nwrote {SIM_FILE.relative_to(ROOT)} ({len(sim)} rows) and {FIG_FILE.relative_to(ROOT)}")
+    print("PHASE 7 DONE" if ok else "PHASE 7 NOT DONE: a check failed")
+
+
 if __name__ == "__main__":
     step_7_1()
     print()
-    step_7_2()
+    step_7_3()
