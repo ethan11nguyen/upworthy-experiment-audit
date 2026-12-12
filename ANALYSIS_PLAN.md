@@ -201,3 +201,17 @@ held-out split, Family B, or the equal-traffic rule.
   (log-odds difference = log 1.2), matching the plan's lift definition; at
   Upworthy's ~1% CTRs it is within a fraction of a point of a 20% CTR lift.
   Inputs are design only (mean impressions per arm, pooled CTR).
+- 2026-12-12: Phase 7 details the plan left open, fixed before the protocol
+  comparison was run. Stories resample the 3,815 tests with clicks (the
+  zero-click test has no log-odds baseline) and split impressions equally at
+  each test's mean per arm. P0's "every pick is a claim" uses the 0.728 editor
+  rule. P1 applies Phase 4's Family-B test (one-sided Fisher vs pooled rest,
+  p x k, BH) to P0's pick across the 20,000 stories. P4 tests stories in random
+  order while the budget lasts, on 2 randomly chosen arms at the 20%-MDE per-arm
+  n (Phase 6 formula, from the story's design CTR); it publishes the observed
+  better arm and claims only if the same Family-B test + BH (across tested
+  stories) supports it; untested stories publish a random arm. For P4 a claim
+  is false if the winner's true CTR <= the other tested arm's. Gain is measured
+  against the story's mean true CTR (a random pick). Check: Phase 5's estimator
+  recovers tau2 of about 0.042 from simulated data generated at 0.0453 (about 7%
+  low), so G1 effects may be slightly too small; stated as a limitation.
