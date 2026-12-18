@@ -1,0 +1,10 @@
+family,question,is_primary,stage_order,stage,count,share_of_tests
+A: any difference,Did the headline matter at all? (all tests),True,1,Tests,3816,1.0
+A: any difference,Did the headline matter at all? (all tests),True,2,"p < 0.05, no correction",1694,0.4439203354297694
+A: any difference,Did the headline matter at all? (all tests),True,3,Still significant after correction (BH),1301,0.3409329140461216
+B: declared winner,Was the editor's declared winner really best?,True,1,Tests,895,1.0
+B: declared winner,Was the editor's declared winner really best?,True,2,"p < 0.05, no correction",388,0.4335195530726257
+B: declared winner,Was the editor's declared winner really best?,True,3,Still significant after correction (BH),143,0.15977653631284916
+B-fp: first_place,Was the tool's first-place arm really best?,False,1,Tests,3787,1.0
+B-fp: first_place,Was the tool's first-place arm really best?,False,2,"p < 0.05, no correction",2135,0.5637707948243993
+B-fp: first_place,Was the tool's first-place arm really best?,False,3,Still significant after correction (BH),843,0.22260364404541855

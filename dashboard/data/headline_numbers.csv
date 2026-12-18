@@ -1,0 +1,11 @@
+key,value,meaning
+declared_winners,895.0,Tests with exactly one editor-declared winner
+winners_supported,143.0,Declared winners still significant after BH
+winners_supported_pct,15.977653631284916,Share of declared winners supported (%)
+apparent_lift_pct,41.346870801266114,Top arm's lift picked on the same data (%)
+heldout_lift_pct,24.57623224415071,Same arm's lift on held-out readers (%)
+lift_overstated_pct,40.56084107966365,How much the apparent lift was overstated (%)
+planned_mde_pct,20.0,Pre-registered lift the power audit uses (%)
+typical_true_effect_pct,23.710979849130883,"Typical true effect, exp(tau) - 1 (%)"
+median_mde_pct,77.30232533522303,Median minimum detectable lift at 80% power (%)
+underpowered_pct,99.9737876802097,"Tests under 80% power at 20% lift, zero-click test excluded (%)"

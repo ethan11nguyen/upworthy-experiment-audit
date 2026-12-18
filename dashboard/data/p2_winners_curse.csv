@@ -1,0 +1,5 @@
+data,measure_order,measure,lift_pct,ci_low_pct,ci_high_pct
+Real Upworthy tests,1,Apparent lift (picked on same data),41.346870801266114,40.303354900428516,42.388824847408095
+Real Upworthy tests,2,Held-out lift (fresh 20% of readers),24.57623224415071,23.343534962128647,25.870151003131014
+Null twin (no real differences),1,Apparent lift (picked on same data),23.59838987628271,23.14436938813784,24.059331257576773
+Null twin (no real differences),2,Held-out lift (fresh 20% of readers),0.18344061075330487,-0.504254266303667,0.8253436568364074
