@@ -1,0 +1,22 @@
+key,estimate,lo,hi,interval,meaning
+winners_supported,0.15977653631284916,0.12067039106145251,0.19441340782122904,"bootstrap 95% (2,000 resamples of tests)",Share of 895 declared winners supported after BH (all)
+winners_supported_2014,0.11917808219178082,0.07941780821917808,0.17126712328767105,"bootstrap 95% (2,000 resamples of tests)",Share of 730 declared winners supported after BH (from 2014-01-12)
+apparent_lift,0.4134687080126611,0.4030335490042852,0.42388824847408096,"bootstrap 95% (2,000 resamples of tests)","Top arm's lift, picked and measured on the same data"
+heldout_lift,0.2457623224415071,0.23343534962128648,0.25870151003131014,"bootstrap 95% (2,000 resamples of tests)",Same arm's lift on held-out readers
+lift_overstated,0.40560841079663656,0.3861438681075176,0.424091556239183,"bootstrap 95% (2,000 resamples of tests)",Share of the apparent lift that does not hold up
+typical_true_effect,0.23710979849130887,0.2299431212381724,0.24453564765948688,bootstrap 95% (Phase 5 tau2 CI),"Typical size of a real headline effect, exp(tau) - 1"
+underpowered,0.999737876802097,0.999213630406291,1.0,"bootstrap 95% (2,000 resamples of tests)","Tests under 80% power to detect a 20% lift (3,815 tests)"
+median_power_20,0.1310286309221056,0.12943462970718425,0.1331586087170979,"bootstrap 95% (2,000 resamples of tests)","Median power to detect a 20% lift (3,815 tests)"
+median_mde,0.7730232533522303,0.7617288249998584,0.7820536548720929,"bootstrap 95% (2,000 resamples of tests)","Median minimum detectable lift at 80% power (3,815 tests)"
+P0_false_claims,0.25305,0.24957120578308134,0.25652879421691865,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P0: false-claim rate
+P0_gain,0.1339234540813392,0.13190153747755654,0.13594537068512189,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P0: click gain vs a random pick
+P0_reported_lift,0.33008480506103244,0.3286296596641779,0.3315946892167981,range over 3 seeds,Phase 7 P0: reported lift among claims
+P0_true_lift,0.18742468427456258,0.18723482429052798,0.18772521027756772,range over 3 seeds,Phase 7 P0: true lift among claims
+P1_false_claims,0.002349636102539572,0.0013459730515402058,0.003353299153538938,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P1: false-claim rate
+P1_gain,0.1339234540813392,0.13190153747755654,0.13594537068512189,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P1: click gain vs a random pick
+P1_reported_lift,0.7726615774259425,0.7669340296240779,0.7775847705371487,range over 3 seeds,Phase 7 P1: reported lift among claims
+P1_true_lift,0.5115422712069838,0.5091453749570887,0.5149627262722698,range over 3 seeds,Phase 7 P1: true lift among claims
+P4_false_claims,0.0013785144062531788,0.00047828721436484227,0.0022787415981415154,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P4: false-claim rate
+P4_gain,0.01909841242050161,0.017305240544749384,0.02089158429625384,"Monte Carlo 95% (simulation, 3 seeds)",Phase 7 P4: click gain vs a random pick
+P4_reported_lift,0.4387788684070802,0.43662006269591724,0.44070552412904,range over 3 seeds,Phase 7 P4: reported lift among claims
+P4_true_lift,0.4147502898598788,0.4134397456271693,0.41605735952543343,range over 3 seeds,Phase 7 P4: true lift among claims
